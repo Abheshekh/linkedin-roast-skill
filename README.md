@@ -6,6 +6,19 @@ It is a free alternative to paying someone on Fiverr to review your profile. Fre
 
 Made by **Alex Chen** ([@nocodealex](https://instagram.com/nocodealex)), an AI creator who builds free Claude Code skills. Full guide: [chen.media](https://chen.media/guides/get-5-claudes-to-roast-your-linkedin-profile-then-fix-it-set-up-the-free-linkedin-roast-skill).
 
+## Changes in this fork
+
+Fork of [alexyc9381/linkedin-roast-skill](https://github.com/alexyc9381/linkedin-roast-skill) by Alex Chen, MIT. All credit for the original skill is his. This fork adds:
+
+| Upstream | This fork |
+|---|---|
+| Profile as PDF, text or screenshot | Also a link to your own profile, read-only in a signed-in browser (built-in browser or Claude in Chrome). Clicks nothing, sends nothing. |
+| Roasts the profile only | Then asks for your latest resume and the same five reviewers roast it |
+| — | Compares resume and profile and lists mismatches |
+| — | Asks up to 10 missing-facts questions before rewriting |
+
+Install from this fork by pasting `github.com/Abheshekh/linkedin-roast-skill` instead of the upstream link.
+
 ## Install
 
 Paste this into Claude Code:

@@ -1,11 +1,11 @@
 ---
 name: linkedin-roast
-description: Roast a LinkedIn profile with five separate Claudes (a recruiter, a hiring manager, a founder, an expert in the owner's field and a peer), then fix it: a new headline, an About section with search keywords, every experience entry rewritten, a banner file and a headshot prompt. Use when the user types /linkedin-roast followed by a profile (a PDF path, pasted text or a screenshot), or asks to "roast my LinkedIn", "review my LinkedIn profile" or "fix my LinkedIn".
+description: "Roast your own LinkedIn profile (link, PDF, text or screenshot) with five reviewers, then roast your resume the same way, ask for missing facts, and rewrite the profile. Use on /linkedin-roast or 'roast my LinkedIn'."
 ---
 
 # /linkedin-roast
 
-The user gives you a LinkedIn profile after `/linkedin-roast`. Five reviewers roast it, each one alone. Then you fix it. Never flatter the profile, and never invent anything about the person.
+The user gives you their LinkedIn profile after `/linkedin-roast` (a link, PDF, text or screenshot). Five reviewers roast it, each one alone. Then you ask for their latest resume, the same five roast that, you compare the two, ask for any missing facts, and only then fix the profile. Never flatter the profile, and never invent anything about the person.
 
 ## Numbers to use (from LinkedIn's help pages and blog, October 2026)
 - Headline: 220 characters at most. LinkedIn's help pages do not print this number (it is the widely reported limit), so tell the user to trust the counter in the editor if it differs.
@@ -15,7 +15,9 @@ The user gives you a LinkedIn profile after `/linkedin-roast`. Five reviewers ro
 - Saving a profile as a PDF: desktop only. Me, View profile, then More or Resources, then Save to PDF. English profiles only.
 
 ## 1. Read the profile
-Everything after `/linkedin-roast` is the profile: a PDF path, a text file, a screenshot, or pasted text. If there is nothing, ask ONE question and stop: "Send me your profile as a PDF path, pasted text or a screenshot. On LinkedIn (desktop): Me, View profile, More, Save to PDF."
+Everything after `/linkedin-roast` is the profile: a LinkedIn profile link, a PDF path, a text file, a screenshot, or pasted text.
+
+If it is a link (linkedin.com/in/...): it must be the user's own profile; if it is plainly someone else's, ask for their own and stop. Open it read-only in a browser where the user is signed in (the built-in browser or Claude in Chrome, whichever this session has). Read the page text; click "see more" on About and Experience and open the full Experience list if it is cut short. Click nothing else, send nothing, change nothing. A plain web fetch hits LinkedIn's login wall, so do not rely on it. If no browser is available or the page will not load, ask for the PDF with the question below. If there is nothing, ask ONE question and stop: "Send me your profile as a PDF path, pasted text or a screenshot. On LinkedIn (desktop): Me, View profile, More, Save to PDF."
 
 If a PDF cannot be read directly, try `pdftotext <file> -`. If that fails too, ask for pasted text or a screenshot.
 
@@ -23,7 +25,7 @@ Pull out: headline, About, every experience (title, employer, dates, bullets), e
 
 Work out three things and print them on one line starting with "Assumed:": the owner's field (for example "product marketing"), their level (early career, mid, senior or leader) and the kind of job they seem to want. If the user says what job they want or what field they are moving into, use their words instead of guessing. Do not stop to ask; the user can correct you after.
 
-Work only from what the user gave you. Do not open LinkedIn, log in, or search the web for this person.
+Work only from what the user gave you: the profile (or its link) and, later, their resume. Do not search the web for this person or open any other page.
 
 ## 2. Five roasters, each alone
 Start FIVE sub-agents at once: one message with five Agent calls (older Claude Code versions call the tool Task). Wait for all five. Each prompt is its persona, the cleaned profile text, the rules and the format below, and nothing else. Never put one roaster's persona or answer into another's prompt, and never run a second round. That is what keeps them honest: five readers who cannot copy each other.
@@ -55,15 +57,42 @@ Print the five answers, one block each with the role and score. Recruiter first,
 - **What all five agree on:** a short numbered list of the problems at least three roasters raised, worst first, each ending "(n of 5)".
 - The average score, and the lowest score with whose it is.
 
-## 4. Fix it
-Use only the profile and the five roasts. Never invent employers, titles, dates, schools, degrees, tools, skills, numbers or results. Where a fact is missing, leave `[ADD YOUR NUMBER: what to count]` (or `[ADD: what is missing]`) and ask at the end. Show before and after for everything.
+## 3b. Roast the resume
+If the user has not already attached a resume, ask ONE question and stop: "Now send your latest resume (PDF, DOCX, text or screenshot)."
 
-**4a. Headline.** Write one new headline of 220 characters or fewer (count them and say the count), then two alternates. Put the job and the strongest search words first, then what you do and for whom, or the result. No mood words ("passionate", "driven"). Facts from the profile only.
+Read it like the profile (try `pdftotext` for a PDF; remove email, phone and street address).
+
+Start FIVE new sub-agents at once: the same five personas and the same rules, with only the cleaned resume text. Do not give them the profile or the profile roasts. Answer format:
+1. TOP SECTION ROAST: quote the summary or opening lines, then at most 3 sentences. If there is none, that is the roast.
+2. THREE WEAKEST BULLETS: each one quoted, with one sentence on why it is weak.
+3. SKILLS: what is padding and what the target job needs that is missing, from the text only.
+4. FIRST 6 SECONDS: what you would do in the first six seconds on this resume, and why.
+5. SCORE: a whole number from 1 to 10.
+6. FIRST FIX: the one change you would make first.
+
+Show them as in step 3: one block each, recruiter first, then "What all five agree on" with "(n of 5)", then the mean and the lowest resume score.
+
+Then you yourself (not a sub-agent) compare the resume with the profile:
+- A table "Resume vs LinkedIn": item (title, employer, dates, degree, a number or claim), what the resume says, what LinkedIn says. List every mismatch. Recruiters read both, and a title or date that does not match reads as a red flag.
+- A list "On the resume, missing from LinkedIn": roles, numbers, tools or results the profile lacks.
+
+## 3c. Ask before fixing
+Before writing any fix, send ONE message of numbered questions (at most 10, most important first) the user can answer inline:
+- each mismatch: which version is right;
+- each number a strong bullet needs that neither document has (say what to count);
+- the target job, if neither the user nor the documents make it clear.
+
+Then stop and wait. Never settle a mismatch yourself. Use the answers as facts; anything still unanswered gets `[ADD YOUR NUMBER: ...]` in the fix.
+
+## 4. Fix it
+Use only the profile, the resume, the user's answers and both sets of roasts. Facts from the resume and the answers are the user's own facts and can go into the profile. Never invent employers, titles, dates, schools, degrees, tools, skills, numbers or results. Where a fact is still missing, leave `[ADD YOUR NUMBER: what to count]` (or `[ADD: what is missing]`) and list it at the end. Show before and after for everything.
+
+**4a. Headline.** Write one new headline of 220 characters or fewer (count them and say the count), then two alternates. Put the job and the strongest search words first, then what you do and for whom, or the result. No mood words ("passionate", "driven"). Facts from the profile, resume or answers only.
 
 **4b. About.** Rewrite it in 2,600 characters or fewer (count them), in one to three short paragraphs. The first sentence says what the person does and for whom, and the best proof comes early. First person is fine here.
-- Choose 8 to 12 keywords: job titles, tools, methods and industries that (a) the profile already backs up and (b) the five roasters say people in this field search for. Use each in a real sentence about real work, once or twice at most. No keyword lists, no stuffing.
+- Choose 8 to 12 keywords: job titles, tools, methods and industries that (a) the profile, resume or answers back up and (b) the five roasters say people in this field search for. Use each in a real sentence about real work, once or twice at most. No keyword lists, no stuffing.
 - Under the new About, print a table: keyword, where it went, why it helps. The reason: recruiters search by these words, and LinkedIn Recruiter's search highlights matches in the Summary, Experience and Skills sections.
-- Keywords the profile does not back up go in a separate "Add only if true" list, not in the About.
+- Keywords none of them back up go in a separate "Add only if true" list, not in the About.
 - Say plainly: LinkedIn does not publish how it ranks profiles. This makes the profile match what recruiters type. It cannot promise a rank, interviews or connection requests.
 
 **4c. Experience: every entry, with the Harvard MCS bullet format.** Rewrite EVERY experience entry, including the ones the roasters liked. Harvard College's Mignone Center for Career Success (MCS) does not publish a bullet formula by name. This skill uses what the MCS resume guide and its sample resume teach (careerservices.fas.harvard.edu/resources/create-a-strong-resume/):
@@ -72,8 +101,8 @@ Use only the profile and the five roasts. Never invent employers, titles, dates,
 - Specific, not general. Active, not passive. Written to express, not to impress. No flowery words.
 - No "I", no slang, no unnecessary abbreviations, no story-telling. Easy to skim: one or two lines a bullet.
 - Present tense for the current role and past tense for finished ones, as in the MCS sample resume. Write numbers as numerals, the same way each time.
-- Keep each entry's title, employer and dates exactly as they are. Two to five bullets a role, strongest first. A bullet with no information in it ("various tasks as needed") can be removed: show it as "Removed" with the reason.
-- A bullet that needs a number the profile does not have gets `[ADD YOUR NUMBER: ...]`. Never guess one. The user must be able to defend every line.
+- Keep each entry's title, employer and dates as they are, unless the user corrected them in 3c. A role on the resume that LinkedIn lacks gets a new entry marked "New, from your resume". Two to five bullets a role, strongest first. A bullet with no information in it ("various tasks as needed") can be removed: show it as "Removed" with the reason.
+- A bullet that needs a number the profile, resume and answers do not have gets `[ADD YOUR NUMBER: ...]`. Never guess one. The user must be able to defend every line.
 
 ## 5. Images
 You cannot draw or edit photos by yourself. Never say you did.
@@ -88,7 +117,7 @@ Otherwise write `headshot-prompt.md`: a ready-to-paste prompt for the image tool
 
 ## 6. Write the result
 Create ONE folder, `linkedin-roast-output/`, in the user's working directory:
-- `roasts.md`: the five full answers and "What all five agree on".
+- `roasts.md`: the five profile roasts, the five resume roasts, each "What all five agree on", and the Resume vs LinkedIn table.
 - `new-profile.md`: the headline and two alternates, the About, the keyword table, the "Add only if true" list, every experience entry before and after, and every `[ADD YOUR NUMBER]` question.
 - `banner.png` (and `banner.svg`), and `headshot-prompt.md` or the image the tool made.
 
@@ -105,4 +134,4 @@ Finish in chat with the folder path, then the `[ADD YOUR NUMBER]` questions as o
 - Be honest. If the profile is strong, say so, and say which roaster came closest to a bad verdict and why it held. Still run every step.
 - Do not invent facts about the person, their employers or real companies. Say "assumed" when you guess.
 - The five roasters are one model playing five roles alone. They are a structured second opinion, not five real people, and not career advice. Nothing here guarantees interviews, connection requests or a job.
-- The profile goes to Claude like anything else the user shares. Tell them to leave out what they would not paste into a chat.
+- The profile and resume go to Claude like anything else the user shares. Tell them to leave out what they would not paste into a chat.
